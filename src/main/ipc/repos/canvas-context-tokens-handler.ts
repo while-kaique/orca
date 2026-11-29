@@ -18,15 +18,19 @@ import { claudeProjectsHostDirs } from '../../ai-vault/session-scanner-roots'
 const TAIL_BYTES = 400_000
 const MAX_TRANSCRIPTS = 200
 
-/** Claude's projects folders: the default home, CLAUDE_CONFIG_DIR, and each Orca profile's home. */
+/** Claude's projects folders: ~/.claude, CLAUDE_CONFIG_DIR, and each Orca profile home (named by folder, since Orca's own env may lack CLAUDE_CONFIG_DIR). */
 function isClaudeTranscript(path: string): boolean {
   if (!path.endsWith('.jsonl')) {
     return false
   }
   const target = resolve(path).toLowerCase()
-  return [...claudeProjectsHostDirs(), ...claudeProfileHistoryDirs('projects')].some((dir) =>
-    target.startsWith(`${resolve(dir)}${sep}`.toLowerCase())
+  const inKnownRoot = [...claudeProjectsHostDirs(), ...claudeProfileHistoryDirs('projects')].some(
+    (dir) => target.startsWith(`${resolve(dir)}${sep}`.toLowerCase())
   )
+  const named = ['.claude', 'claude-profiles'].some((home) =>
+    target.includes(`${sep}${home}${sep}`)
+  )
+  return inKnownRoot || (named && target.includes(`${sep}projects${sep}`))
 }
 
 async function readTail(path: string): Promise<string | null> {
