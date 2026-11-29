@@ -1,6 +1,5 @@
 import { open } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { join, resolve, sep } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { ipcMain } from 'electron'
 import {
   contextTokensFromTranscriptTail,
@@ -11,15 +10,23 @@ import {
   type CanvasChatModels
 } from '../../../shared/canvas-chat-transcript-model'
 import { isTrustedBrowserRenderer } from '../browser/browser-renderer-trust'
+import { claudeProfileHistoryDirs } from '../../claude-accounts/claude-profile-installed-router'
+import { claudeProjectsHostDirs } from '../../ai-vault/session-scanner-roots'
 
 // Fork: the flowchart's context meter reads each chat's Claude transcript instead of a status line.
 
 const TAIL_BYTES = 400_000
 const MAX_TRANSCRIPTS = 200
 
+/** Claude's projects folders: the default home, CLAUDE_CONFIG_DIR, and each Orca profile's home. */
 function isClaudeTranscript(path: string): boolean {
-  const root = `${join(homedir(), '.claude', 'projects')}${sep}`.toLowerCase()
-  return path.endsWith('.jsonl') && resolve(path).toLowerCase().startsWith(root)
+  if (!path.endsWith('.jsonl')) {
+    return false
+  }
+  const target = resolve(path).toLowerCase()
+  return [...claudeProjectsHostDirs(), ...claudeProfileHistoryDirs('projects')].some((dir) =>
+    target.startsWith(`${resolve(dir)}${sep}`.toLowerCase())
+  )
 }
 
 async function readTail(path: string): Promise<string | null> {
