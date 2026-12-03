@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-export const PEEK_W = 560
+// Narrow enough not to cover the cards beside it; the peek is a short status card, not the whole reply.
+export const PEEK_W = 400
 // Short: the border band already keeps a passing pointer from opening it.
 const PEEK_DELAY_MS = 90
 

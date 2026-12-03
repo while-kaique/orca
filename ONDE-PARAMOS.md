@@ -1,5 +1,15 @@
 # Onde paramos — fork do Orca "PC como mesa"
 
+## 03/12/2026 — fluxograma: texto do card, hover curto, "acordando" no card fechado
+
+Direto na `feat/pc-como-mesa`. Não visto no programa real: o Kaique reinicia e confere.
+
+- **Card fechado:** mostra só a prosa da última resposta, cortada numa frase (`canvas-chat-gist.ts`); saída de terminal, código de saída, caminho e bloco de código saem.
+- **Hover:** cartão curto com "Você pediu" (2 linhas), "Claude" (manchete + até 4 linhas), "Precisa de você" em vermelho com a pergunta quando o chat espera, e "há X min". Largura 560 → 400 para não cobrir os vizinhos.
+- **"Acordando o chat" fora do card aberto:** o estado de acordar saiu do card e ficou guardado por chat (`canvas-chat-waking.ts`), então o card fechado e o hover mostram "Acordando o chat · 2/3" com três pontos.
+- **Visual:** nome do chat maior; o selo "Livre" saiu (chat sem selo = livre); nome do card normal não encolhe mais até o mínimo (a conta da altura só vale para o card fino e o hexágono); chat vazio fica apagado; "1 chat", e "0 agentes" some.
+- **Faltou:** botões de resposta dentro do hover (clicar no card ainda é o caminho).
+
 ## 18/11/2026 (ordem o-052) — telas do card: prévia, acordar com etapas, chat livre, modelo na hora, "Enviando…"
 
 Branch `kaiquebreno-ggp/leaffish` (não enviada; quem junta é o PO). Spec: `docs/specs/telas-do-card.md`. Entrega: `.hierarquia/provas/o-052/ENTREGA.md` e `CAMINHO.md`. Sem Orca de teste (regra E).

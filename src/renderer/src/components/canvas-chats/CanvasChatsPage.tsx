@@ -8,6 +8,7 @@ import {
   type WakeHibernatedAgentsWorktreeDetail
 } from '@/constants/terminal'
 import { parseAgentStatusPaneIdentity } from '../../../../shared/agent-status/identity/agent-status-worktree-attribution'
+import { markCanvasChatWaking } from './canvas-chat-waking'
 import { useCanvasProjects } from './canvas-chats-data'
 import { useCanvasContextTokensRefresh } from './canvas-chat-context-tokens'
 import {
@@ -158,6 +159,8 @@ export default function CanvasChatsPage(): React.JSX.Element {
     if (!terminalIsGone && (state.ptyIdsByTabId[chat.tabId]?.length ?? 0) > 0) {
       return
     }
+    // The closed card and its hover peek show the waking too, not only the open card.
+    markCanvasChatWaking(chat.tabId)
     // Orca's own background wake, aimed at this one chat: mount its pane hidden, then wake it if it was held asleep.
     requestBackgroundTerminalWorktreeMount({ worktreeId: chat.worktreeId, tabIds: [chat.tabId] })
     window.dispatchEvent(

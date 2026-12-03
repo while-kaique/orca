@@ -31,6 +31,9 @@ import { useFitText } from './canvas-chat-fit-text'
 import { CanvasProjectClose } from './CanvasProjectClose'
 import { CanvasChatLaunchMask } from './CanvasChatLaunchMask'
 import { useCanvasLaunchRecord } from './canvas-chat-launch-mask'
+import { CARD_GIST_CHARS, replyGist } from './canvas-chat-gist'
+import { useCanvasChatWakingStep } from './canvas-chat-waking'
+import { CanvasChatWakingLine } from './CanvasChatWakingLine'
 
 export const STATUS_LABEL: Record<CanvasChat['status'], string> = {
   idle: translate('fork.canvas.statusIdle', 'parado'),
@@ -126,7 +129,18 @@ export function ProjectNode({
       {project.detail ? <div className="cc-project-detail">{project.detail}</div> : null}
       <div className="cc-pills">
         <span className="cc-pill">
-          {project.chats.length} chats · {agents} agentes
+          {project.chats.length === 1
+            ? translate('fork.canvas.projectOneChat', '1 chat')
+            : translate('fork.canvas.projectChats', '{{count}} chats', {
+                count: project.chats.length
+              })}
+          {agents > 0
+            ? ` · ${
+                agents === 1
+                  ? translate('fork.canvas.projectOneAgent', '1 agente')
+                  : translate('fork.canvas.projectAgents', '{{count}} agentes', { count: agents })
+              }`
+            : null}
         </span>
         {(['waiting', 'working', 'monitoring', 'unseen'] as const).map((s) =>
           count(s) ? (
@@ -197,12 +211,13 @@ export function ChatNode({
   )
   const lastPrompt = chat.lines.find((line) => line.role === 'user')
   const executorName = useCanvasExecutorName(chat, lastPrompt?.text ?? '')
-  // Wrapped terminal lines read as one paragraph; bullets and tool markers are noise on a card.
-  const preview = replyText
-    .split('\n')
-    .map((line) => line.replace(/^[●•]\s*/u, '').trim())
-    .filter(Boolean)
-    .join(' ')
+  // Only the prose of the reply, cut at a sentence: exit codes, paths and code are noise on a card.
+  const preview = replyGist(replyText, CARD_GIST_CHARS)
+  const wakingStep = useCanvasChatWakingStep(chat.tabId)
+  // When the chat's current state began, for the peek's "há 4 min".
+  const since = useAppStore((s) =>
+    chat.paneKey ? (s.agentStatusByPaneKey[chat.paneKey]?.stateStartedAt ?? null) : null
+  )
   const showInNormalView = (): void => {
     if (
       revealTerminalPane({
@@ -221,8 +236,15 @@ export function ChatNode({
   const visual = shape === 'card' ? box : chatVisualBox(chat, box)
   const headNameRef = useRef<HTMLElement>(null)
   const headName = chat.hierarchy?.role === 'planejador' ? executorName : chat.title
-  // Two lines at most inside the card head; smaller letters when a long title would not fit the card's height.
-  useFitText(headNameRef, headName, 2, `${shape}${open ? 'open' : ''}`, open ? undefined : cardRef)
+  // Two lines at most inside the card head. Only the slim card and the hexagon must also keep the name inside
+  // their height; a full card's feed gives way instead, so its name is never shrunk to the smallest letters.
+  useFitText(
+    headNameRef,
+    headName,
+    2,
+    `${shape}${open ? 'open' : ''}`,
+    open || shape === 'card' ? undefined : cardRef
+  )
   const style = open
     ? {
         left: box.x + box.w / 2 - openSize.w / 2,
@@ -254,6 +276,8 @@ export function ChatNode({
       data-chat-key={chat.key}
       data-status={status}
       data-launch={launch ? (launch.problem ? 'problem' : 'on') : undefined}
+      data-waking={wakingStep !== null && !open ? '' : undefined}
+      data-empty={!lastPrompt && !preview && !summary ? '' : undefined}
       style={style}
       onClick={open ? undefined : onOpen}
       onPointerOver={peeking.over}
@@ -357,9 +381,18 @@ export function ChatNode({
           ) : null}
         </>
       ) : peek ? (
-        <CanvasChatPeekBody prompt={lastPrompt?.text} reply={replyText} asleep={!livePty} />
+        <CanvasChatPeekBody
+          prompt={lastPrompt?.text}
+          reply={replyText}
+          summary={summary}
+          waitingOnUser={status === 'waiting'}
+          since={since}
+          asleep={!livePty}
+          wakingStep={wakingStep}
+        />
       ) : (
         <div className="cc-feed cc-feed-clean">
+          {wakingStep !== null ? <CanvasChatWakingLine step={wakingStep} /> : null}
           {lastPrompt ? <div className="cc-prompt">› {lastPrompt.text}</div> : null}
           {summary ? (
             <div className="cc-summary">{renderCanvasMarkdown(summary)}</div>
