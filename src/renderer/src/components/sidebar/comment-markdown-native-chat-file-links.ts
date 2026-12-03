@@ -210,7 +210,61 @@ function splitTextNode(value: string, exists: FileLinkExists): MarkdownNode[] {
   return children
 }
 
-function inlineCodeFileLink(node: MarkdownNode, exists: FileLinkExists): MarkdownNode | null {
+const ABSOLUTE_PATH_START_PATTERN = /^(?:~[\\/]|[\\/]|[A-Za-z]:[\\/])/
+
+/** Folders a message names in inline code: a rooted path ending in a separator, or a rooted file's folder. */
+function collectBaseFolders(node: MarkdownNode, folders: string[]): string[] {
+  if (node.type === 'inlineCode') {
+    const value = node.value?.trim() ?? ''
+    if (ABSOLUTE_PATH_START_PATTERN.test(value)) {
+      const folder = /[\\/]$/.test(value) ? value : value.replace(/[\\/][^\\/]*$/, '')
+      if (folder && !folders.includes(folder)) {
+        folders.push(folder)
+      }
+    }
+  }
+  for (const child of node.children ?? []) {
+    collectBaseFolders(child, folders)
+  }
+  return folders
+}
+
+// Why: replies often name a folder once and then list bare file names that live inside it.
+function fileLinkInBaseFolders(
+  value: string,
+  folders: readonly string[],
+  exists: FileLinkExists
+): ParsedTerminalFileLink | null {
+  if (ABSOLUTE_PATH_START_PATTERN.test(value) || /[*?]/.test(value)) {
+    return null
+  }
+  for (let index = folders.length - 1; index >= 0; index -= 1) {
+    const folder = folders[index]
+    const separator = folder.includes('\\') ? '\\' : '/'
+    const parsed = parseFileLinkLocation(
+      `${folder.replace(/[\\/]+$/, '')}${separator}${value.replace(/^\.[\\/]/, '')}`
+    )
+    if (!parsed) {
+      continue
+    }
+    const link = {
+      ...parsed,
+      startIndex: 0,
+      endIndex: value.length,
+      displayText: value
+    }
+    if (routeNativeChatHref(parsed.pathText).kind === 'file' && exists(link)) {
+      return link
+    }
+  }
+  return null
+}
+
+function inlineCodeFileLink(
+  node: MarkdownNode,
+  exists: FileLinkExists,
+  folders: readonly string[]
+): MarkdownNode | null {
   const value = node.value?.trim()
   if (!value) {
     return null
@@ -223,11 +277,17 @@ function inlineCodeFileLink(node: MarkdownNode, exists: FileLinkExists): Markdow
       !/[\\/]/.test(candidate.pathText) &&
       (!candidate.pathText.includes('.') || looksLikeFilePath(candidate, false))
   )
-  const link = bare ? (exists(bare) ? bare : null) : exactFileLink(value, exists)
+  const link =
+    (bare ? (exists(bare) ? bare : null) : exactFileLink(value, exists)) ??
+    (bare || /[\\/]/.test(value) ? fileLinkInBaseFolders(value, folders, exists) : null)
   return link ? createFileLinkNode(link, node) : null
 }
 
-function transformFileLinks(node: MarkdownNode, exists: FileLinkExists): void {
+function transformFileLinks(
+  node: MarkdownNode,
+  exists: FileLinkExists,
+  folders: readonly string[]
+): void {
   if (node.type === 'link') {
     const route = routeNativeChatHref(node.url)
     if (route.kind === 'file') {
@@ -247,10 +307,10 @@ function transformFileLinks(node: MarkdownNode, exists: FileLinkExists): void {
       continue
     }
     if (child.type === 'inlineCode') {
-      children.push(inlineCodeFileLink(child, exists) ?? child)
+      children.push(inlineCodeFileLink(child, exists, folders) ?? child)
       continue
     }
-    transformFileLinks(child, exists)
+    transformFileLinks(child, exists, folders)
     children.push(child)
   }
   node.children = children
@@ -260,5 +320,5 @@ function transformFileLinks(node: MarkdownNode, exists: FileLinkExists): void {
 export function remarkNativeChatFileLinks(
   exists: FileLinkExists
 ): () => (tree: MarkdownNode) => void {
-  return () => (tree) => transformFileLinks(tree, exists)
+  return () => (tree) => transformFileLinks(tree, exists, collectBaseFolders(tree, []))
 }

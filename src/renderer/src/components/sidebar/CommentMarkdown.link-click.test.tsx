@@ -301,6 +301,39 @@ describe('CommentMarkdown link click handler', () => {
     expect(onLinkClick).toHaveBeenCalledOnce()
   })
 
+  it('links bare inline-code file names to the folder the message named before them', () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    const folder = 'C:\\Projetos\\Creative Studio\\revisao\\'
+
+    act(() => {
+      root?.render(
+        <CommentMarkdown
+          variant="document"
+          content={`Arquivos (em \`${folder}\`):\n\n- \`final.png\`: nova\n- \`original-*.png\`: antes\n- \`sumiu.png\`: nada`}
+          onLinkClick={vi.fn()}
+          fileLinkExists={filesAt(String.raw`C:\Projetos\Creative Studio\revisao\final.png`)}
+        />
+      )
+    })
+
+    const linked = Array.from(container.querySelectorAll<HTMLAnchorElement>('a')).map((anchor) => [
+      anchor.textContent,
+      routeNativeChatHref(anchor.getAttribute('href'))
+    ])
+    expect(linked).toEqual([
+      [
+        'final.png',
+        {
+          kind: 'file',
+          pathText: String.raw`C:\Projetos\Creative Studio\revisao\final.png`,
+          line: null
+        }
+      ]
+    ])
+  })
+
   it('leaves prose-shaped slash tokens and numeric versions unlinked even when they exist', () => {
     const proseFalsePositives = ['and/or', 'TCP/IP', '24/7', 'N/A', 'km/h', 'A/B test']
     const inlineCodeFalsePositives = ['origin/main', 'v1.2.3', '1.0']
