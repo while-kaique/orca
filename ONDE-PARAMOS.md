@@ -1,5 +1,15 @@
 # Onde paramos — fork do Orca "PC como mesa"
 
+## 04/12/2026 — fluxograma opção D: chat livre vira pílula, em lista sob o projeto
+
+Escolhida pelo Kaique entre 4 opções (quadro de design "Fluxograma: 4 jeitos de mostrar o estado do chat"). Direto na `feat/pc-como-mesa`. Não visto no programa real: ele reinicia, clica **Reorganizar** e confere.
+
+- **Pílula (chat livre fechado):** bolinha colorida com o ícone do estado (trabalhando gira, pronto brilha, precisa de você pulsa, acordando com 3 pontos), nome, contexto e modelo. Sem texto de mensagem e sem prévia no hover; clicar abre o chat como antes. `CanvasChatPill.tsx`, `canvas-chat-status-look.ts`, `CanvasChatStatusIcon.tsx`.
+- **Organização:** os chats livres descem do projeto em lista, ligados por um trilho à esquerda (`CHAT_LIST` em `canvas-chats-layout.ts`, `listRailPath`). Se o projeto também tem chats da hierarquia embaixo, a lista vai para cima dele.
+- **Card do projeto e legenda:** contam os chats por estado com os mesmos ícones (`CanvasProjectNode.tsx`, separado de `CanvasChatsNodes.tsx`).
+- **Não mudou:** chats da hierarquia (PO, planejador, executor) seguem com o card antigo e o texto.
+- O resumo do Haiku e a leitura do terminal não rodam mais para chat livre fechado (nada mostra o texto).
+
 ## 03/12/2026 — fluxograma: texto do card, hover curto, "acordando" no card fechado
 
 Direto na `feat/pc-como-mesa`. Não visto no programa real: o Kaique reinicia e confere.

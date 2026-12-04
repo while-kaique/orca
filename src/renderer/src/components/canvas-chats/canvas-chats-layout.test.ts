@@ -144,7 +144,7 @@ it('does not push a row down for what hangs off a chat with nothing below it', (
   )
   expect(boxes.plan.y).toBe(boxes.po.y + 230 + 80)
 })
-it('puts free chats side by side above the project, level, and leaves the hierarchy where it was', () => {
+it('lists the free chats above a project that has hierarchy chats under it, and leaves the hierarchy where it was', () => {
   const hierarchy = [
     role(chat('po'), 'po'),
     role(chat('plan', 0, 'po'), 'planejador'),
@@ -155,32 +155,34 @@ it('puts free chats side by side above the project, level, and leaves the hierar
     [project('p', [...hierarchy, free(chat('f1')), free(chat('f2'))])],
     wide
   )
-  // The block grew upward by one chat (230) and the 80 gap: the project card moved down by 310.
-  expect(boxes['project:p'].y - before['project:p'].y).toBe(310)
+  // The block grew upward by the list (two pills of 64, a gap of 14) and its 28 gap: the project moved down by 170.
+  expect(boxes['project:p'].y - before['project:p'].y).toBe(170)
   for (const key of ['po', 'plan', 'exec']) {
-    expect(boxes[key].y - before[key].y).toBe(310)
-    // The block may widen for the free row, which re-centers the hierarchy as one piece.
+    expect(boxes[key].y - before[key].y).toBe(170)
     expect(boxes[key].x - boxes.po.x).toBe(before[key].x - before.po.x)
   }
-  expect(boxes.f1.y + 230 + 80).toBe(boxes['project:p'].y)
-  expect(boxes.f2.y).toBe(boxes.f1.y)
-  expect(boxes.f2.x - boxes.f1.x).toBe(340 + 52)
+  expect(boxes.f2.y).toBe(boxes.f1.y + 64 + 14)
+  expect(boxes.f2.y + 64 + 28).toBe(boxes['project:p'].y)
+  expect(boxes.f1.x).toBe(boxes['project:p'].x + 56)
+  expect(boxes.f2.x).toBe(boxes.f1.x)
+  expect(boxes.f1.h).toBe(64)
 })
-it('puts every chat above a project that has no PO and nothing below it', () => {
+it('lists the free chats under a project that has nothing else, one pill under the other', () => {
   const { boxes } = layoutCanvas(
     [project('p', [free(chat('a')), free(chat('b')), free(chat('c'))])],
     wide
   )
-  expect(boxes.a.y).toBe(boxes['project:p'].y - 80 - 230)
-  expect(boxes.c.x).toBe(boxes.a.x + 2 * (340 + 52))
-  expect(boxes['project:p'].x + 205).toBe(boxes.b.x + 170)
-  expect(boxes['project:p'].y).toBe(boxes.a.y + 230 + 80)
+  expect(boxes.a.y).toBe(boxes['project:p'].y + 116 + 28)
+  expect(boxes.b.y).toBe(boxes.a.y + 64 + 14)
+  expect(boxes.c.y).toBe(boxes.b.y + 64 + 14)
+  for (const key of ['a', 'b', 'c']) {
+    expect(boxes[key].x).toBe(boxes['project:p'].x + 56)
+  }
 })
-it('keeps the chips that hang above a free chat inside the block, not on the project', () => {
-  const { boxes } = layoutCanvas([project('p', [free(chat('a', 2))])], wide)
-  // Chips (8 + 30) sit above the chat, so the chat starts 38 below the block top.
-  expect(boxes.a.y).toBe(38)
-  expect(boxes['project:p'].y).toBe(38 + 230 + 80)
+it('leaves room under a free chat for its chips before the next pill of the list', () => {
+  const { boxes } = layoutCanvas([project('p', [free(chat('a', 2)), free(chat('b'))])], wide)
+  // Chips (8 + 30) hang under the pill: the next pill starts 38 further down.
+  expect(boxes.b.y).toBe(boxes.a.y + 64 + 38 + 14)
 })
 it('does not let a project below overlap the free chats of the project above it', () => {
   const { boxes } = layoutCanvas(
@@ -425,9 +427,9 @@ it('starts every card of a project on a multiple of half a column (196), counted
   const projects = [astra, orca1, so, social4]
   const { boxes } = layoutCanvas(projects, board, insets)
   for (const p of projects) {
-    const origin = boxes[p.chats[0].key].x
-    // The project card is not on the grid: it is centered over its top chat.
-    for (const key of p.chats.map((c) => c.key)) {
+    const origin = boxes[p.chats.find((c) => !isFreeChat(c))?.key ?? p.chats[0].key].x
+    // The project card is not on the grid: it is centered over its top chat. Free chats hang in its list.
+    for (const key of p.chats.filter((c) => !isFreeChat(c)).map((c) => c.key)) {
       expect((((boxes[key].x - origin) % 196) + 196) % 196).toBe(0)
     }
   }

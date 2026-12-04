@@ -1,6 +1,6 @@
 import { chatVisualBox } from './canvas-chat-shape'
 import { DEFAULT_CANVAS_INSETS, type CanvasInsets } from './canvas-chats-arrangement'
-import { chipsHeight, isFreeChat, type CanvasBox, type CanvasProject } from './canvas-chats-layout'
+import { chipsHeight, type CanvasBox, type CanvasProject } from './canvas-chats-layout'
 
 /** The bottom of the board the drawing must leave free: the legend and the buttons, as they really are on screen. */
 export function readCanvasInsets(board: HTMLElement | null): CanvasInsets {
@@ -44,11 +44,8 @@ export function drawnBounds(
         continue
       }
       const hang = chipsHeight(chat)
-      if (isFreeChat(chat)) {
-        take(chatVisualBox(chat, slot), hang, 0)
-      } else {
-        take(chatVisualBox(chat, slot), 0, hang)
-      }
+      // Chips hang under every chat, the free chats' pills included.
+      take(chatVisualBox(chat, slot), 0, hang)
     }
   }
   return x0 === Infinity ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }

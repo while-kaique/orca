@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { ExternalLink, Moon, Palette, Plus, X } from 'lucide-react'
-import { DEFAULT_REPO_BADGE_COLOR, REPO_COLORS } from '../../../../shared/repo-badge-color'
+import { ExternalLink, Moon, X } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { revealTerminalPane } from '@/lib/reveal-terminal-pane'
@@ -13,7 +12,6 @@ import { useCanvasChatSummary } from './canvas-chats-summary'
 import { renderCanvasMarkdown } from './canvas-chats-markdown'
 import { useCanvasListenMode } from './canvas-voice-preference'
 import { useCanvasChatStatus } from './canvas-chats-data'
-import { openPcDeskChatInRepo } from '../sidebar/pc-desk-switcher/launch-pc-desk-chat'
 import { closePcDeskChat } from '../sidebar/pc-desk-switcher/close-pc-desk-project'
 import { suspendPcDeskChat } from '../sidebar/pc-desk-switcher/suspend-pc-desk-chat'
 import {
@@ -21,143 +19,21 @@ import {
   CanvasChatStopButtons,
   type CanvasChatCloseStage
 } from './CanvasChatCloseDialog'
-import type { CanvasBox, CanvasChat, CanvasProject } from './canvas-chats-layout'
+import type { CanvasBox, CanvasChat } from './canvas-chats-layout'
 import { CanvasChatContextMeter } from './CanvasChatContextMeter'
 import { CanvasExecutorCrest } from './CanvasExecutorCrest'
 import { useCanvasExecutorName } from './canvas-chat-executor-name'
 import { chatShape, chatVisualBox } from './canvas-chat-shape'
 import { CanvasChatGate, CanvasChatModel, CanvasChatRole } from './CanvasChatHierarchyBadges'
 import { useFitText } from './canvas-chat-fit-text'
-import { CanvasProjectClose } from './CanvasProjectClose'
 import { CanvasChatLaunchMask } from './CanvasChatLaunchMask'
 import { useCanvasLaunchRecord } from './canvas-chat-launch-mask'
 import { CARD_GIST_CHARS, replyGist } from './canvas-chat-gist'
 import { useCanvasChatWakingStep } from './canvas-chat-waking'
 import { CanvasChatWakingLine } from './CanvasChatWakingLine'
-
-export const STATUS_LABEL: Record<CanvasChat['status'], string> = {
-  idle: translate('fork.canvas.statusIdle', 'parado'),
-  working: translate('fork.canvas.statusWorking', 'trabalhando'),
-  monitoring: translate('fork.canvas.statusMonitoring', 'em segundo plano'),
-  unseen: translate('fork.canvas.statusUnseen', 'terminou'),
-  seen: translate('fork.canvas.statusSeen', 'visto'),
-  waiting: translate('fork.canvas.statusWaiting', 'precisa de você'),
-  team: translate('fork.canvas.statusTeam', 'aguardando equipe'),
-  suspended: translate('fork.canvas.statusSuspended', 'suspenso')
-}
-
-export function ProjectNode({
-  project,
-  box,
-  onDragStart
-}: {
-  project: CanvasProject
-  box: CanvasBox
-  onDragStart: (e: React.PointerEvent) => void
-}): React.JSX.Element {
-  const [pickingColor, setPickingColor] = useState(false)
-  const setColor = (badgeColor: string): void => {
-    void useAppStore.getState().updateRepo(project.id, { badgeColor })
-    setPickingColor(false)
-  }
-  const count = (s: CanvasChat['status']): number =>
-    project.chats.filter((c) => c.status === s).length
-  const addChat = (): void => {
-    const repo = useAppStore.getState().repos.find((r) => r.id === project.id)
-    if (!repo) {
-      return
-    }
-    openPcDeskChatInRepo(repo)
-    // Opening the chat activates its workspace; stay on the flowchart.
-    if (useAppStore.getState().activeView !== 'canvas') {
-      useAppStore.getState().openCanvasPage()
-    }
-  }
-  const agents = project.chats.reduce((n, c) => n + c.agents.length, 0)
-  const projectNameRef = useRef<HTMLSpanElement>(null)
-  useFitText(projectNameRef, project.name, 1, '')
-  return (
-    <div
-      className="cc-node cc-project"
-      style={
-        {
-          left: box.x,
-          top: box.y,
-          width: box.w,
-          // The lines start at the box's bottom edge: the drawn card is exactly that tall.
-          height: box.h,
-          '--cc-pc': project.color
-        } as React.CSSProperties
-      }
-      onPointerDown={onDragStart}
-    >
-      <CanvasProjectClose project={project} />
-      <div className="cc-project-actions" onPointerDown={(e) => e.stopPropagation()}>
-        <button
-          className="cc-head-button"
-          title={translate('fork.canvas.projectColor', 'Cor do projeto')}
-          onClick={() => setPickingColor((v) => !v)}
-        >
-          <Palette size={14} />
-        </button>
-        <button
-          className="cc-head-button"
-          title={translate('fork.canvas.newChat', 'Novo chat neste projeto')}
-          onClick={addChat}
-        >
-          <Plus size={14} />
-        </button>
-      </div>
-      {pickingColor ? (
-        <div className="cc-swatches" onPointerDown={(e) => e.stopPropagation()}>
-          {REPO_COLORS.filter((c) => c !== DEFAULT_REPO_BADGE_COLOR).map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`cc-swatch${c === project.color ? ' cc-swatch-on' : ''}`}
-              style={{ background: c }}
-              title={c}
-              onClick={() => setColor(c)}
-            />
-          ))}
-        </div>
-      ) : null}
-      <div className="cc-project-name">
-        <i className="cc-project-badge">{project.initials}</i>
-        <span ref={projectNameRef}>{project.name}</span>
-      </div>
-      {project.detail ? <div className="cc-project-detail">{project.detail}</div> : null}
-      <div className="cc-pills">
-        <span className="cc-pill">
-          {project.chats.length === 1
-            ? translate('fork.canvas.projectOneChat', '1 chat')
-            : translate('fork.canvas.projectChats', '{{count}} chats', {
-                count: project.chats.length
-              })}
-          {agents > 0
-            ? ` · ${
-                agents === 1
-                  ? translate('fork.canvas.projectOneAgent', '1 agente')
-                  : translate('fork.canvas.projectAgents', '{{count}} agentes', { count: agents })
-              }`
-            : null}
-        </span>
-        {(['waiting', 'working', 'monitoring', 'unseen'] as const).map((s) =>
-          count(s) ? (
-            <span
-              key={s}
-              className={`cc-pill cc-pill-${s}`}
-              title={`${count(s)} ${STATUS_LABEL[s]}`}
-            >
-              <i />
-              {count(s)}
-            </span>
-          ) : null
-        )}
-      </div>
-    </div>
-  )
-}
+import { CanvasChatPill } from './CanvasChatPill'
+import { chatLook } from './canvas-chat-status-look'
+import { STATUS_LABEL } from './CanvasProjectNode'
 
 export function ChatNode({
   chat,
@@ -191,9 +67,14 @@ export function ChatNode({
   const [closeStage, setCloseStage] = useState<CanvasChatCloseStage | null>(null)
   const autoVoice = useCanvasListenMode()
   const launch = useCanvasLaunchRecord(chat.tabId, chat.lines.find((l) => l.role === 'user')?.text)
-  const peeking = usePeek(open || chat.hierarchy?.role === 'executor' || launch !== null, cardRef)
+  // A free chat is a pill with no text: no hover peek, no terminal reading, no Haiku summary while it is closed.
+  const pillShaped = chatShape(chat) === 'pill'
+  const peeking = usePeek(
+    open || pillShaped || chat.hierarchy?.role === 'executor' || launch !== null,
+    cardRef
+  )
   const livePty = useAppStore((s) => s.ptyIdsByTabId[chat.tabId]?.[0] ?? null)
-  const tail = useTerminalTail(open ? null : chat.ptyId, status, chat.tabId)
+  const tail = useTerminalTail(open || pillShaped ? null : chat.ptyId, status, chat.tabId)
   // The agent's last reply; a chat with a prompt but no reply yet (e.g. after a restart) falls back to its terminal.
   const replyText =
     chat.lines
@@ -206,7 +87,7 @@ export function ChatNode({
     chat.tabId,
     chat.cwd,
     replyText,
-    status !== 'working' && status !== 'waiting',
+    !pillShaped && status !== 'working' && status !== 'waiting',
     chat.startedAt ? String(chat.startedAt) : ''
   )
   const lastPrompt = chat.lines.find((line) => line.role === 'user')
@@ -245,6 +126,11 @@ export function ChatNode({
     `${shape}${open ? 'open' : ''}`,
     open || shape === 'card' ? undefined : cardRef
   )
+  const look = chatLook(status, {
+    waking: wakingStep !== null,
+    launching: launch !== null && !launch.problem,
+    launchProblem: Boolean(launch?.problem)
+  })
   const style = open
     ? {
         left: box.x + box.w / 2 - openSize.w / 2,
@@ -278,6 +164,7 @@ export function ChatNode({
       data-launch={launch ? (launch.problem ? 'problem' : 'on') : undefined}
       data-waking={wakingStep !== null && !open ? '' : undefined}
       data-empty={!lastPrompt && !preview && !summary ? '' : undefined}
+      data-look={shape === 'pill' ? look : undefined}
       style={style}
       onClick={open ? undefined : onOpen}
       onPointerOver={peeking.over}
@@ -315,55 +202,61 @@ export function ChatNode({
         onSuspend={suspend}
         onCloseForGood={closeForGood}
       />
-      {launch ? <CanvasChatLaunchMask chat={chat} record={launch} open={open} /> : null}
+      {launch && shape !== 'pill' ? (
+        <CanvasChatLaunchMask chat={chat} record={launch} open={open} />
+      ) : null}
       {shape === 'crest' ? <CanvasExecutorCrest chat={chat} name={executorName} /> : null}
-      <div className="cc-chat-head">
-        {shape === 'slim' ? (
-          <div className="cc-head-row">
-            <CanvasChatRole chat={chat} />
-          </div>
-        ) : null}
-        <div className="cc-head-row">
-          <span className="cc-dot" />
-          {shape === 'slim' ? null : <CanvasChatRole chat={chat} />}
-          <b ref={headNameRef}>{headName}</b>
-          {open ? (
-            <>
-              <button
-                className="cc-head-button"
-                title={translate('fork.canvas.openNormal', 'Abrir na visão normal')}
-                onClick={showInNormalView}
-              >
-                <ExternalLink size={13} />
-              </button>
-              <button
-                className="cc-head-button cc-head-close"
-                title={translate('fork.canvas.closeChat', 'Fechar este chat')}
-                onClick={askStop}
-              >
-                <X size={13} />
-              </button>
-            </>
+      {shape === 'pill' ? <CanvasChatPill chat={chat} look={look} wakeStep={wakingStep} /> : null}
+      {shape === 'pill' ? null : (
+        <div className="cc-chat-head">
+          {shape === 'slim' ? (
+            <div className="cc-head-row">
+              <CanvasChatRole chat={chat} />
+            </div>
           ) : null}
-        </div>
-        <div className="cc-head-row">
-          <CanvasChatContextMeter transcriptPath={chat.transcriptPath} />
-          <CanvasChatModel chat={chat} />
-          <span className="cc-status">
-            {status === 'working' ? <span className="cc-spin" /> : null}
-            {status === 'suspended' ? <Moon size={11} className="cc-status-moon" /> : null}
-            {STATUS_LABEL[status]}
-            {status === 'waiting' && chat.agents.some((agent) => agent.status === 'monitoring') ? (
-              <i
-                className="cc-status-bg"
-                title={translate('fork.canvas.statusAlsoBackground', 'e algo em segundo plano')}
-              />
+          <div className="cc-head-row">
+            <span className="cc-dot" />
+            {shape === 'slim' ? null : <CanvasChatRole chat={chat} />}
+            <b ref={headNameRef}>{headName}</b>
+            {open ? (
+              <>
+                <button
+                  className="cc-head-button"
+                  title={translate('fork.canvas.openNormal', 'Abrir na visão normal')}
+                  onClick={showInNormalView}
+                >
+                  <ExternalLink size={13} />
+                </button>
+                <button
+                  className="cc-head-button cc-head-close"
+                  title={translate('fork.canvas.closeChat', 'Fechar este chat')}
+                  onClick={askStop}
+                >
+                  <X size={13} />
+                </button>
+              </>
             ) : null}
-          </span>
+          </div>
+          <div className="cc-head-row">
+            <CanvasChatContextMeter transcriptPath={chat.transcriptPath} />
+            <CanvasChatModel chat={chat} />
+            <span className="cc-status">
+              {status === 'working' ? <span className="cc-spin" /> : null}
+              {status === 'suspended' ? <Moon size={11} className="cc-status-moon" /> : null}
+              {STATUS_LABEL[status]}
+              {status === 'waiting' &&
+              chat.agents.some((agent) => agent.status === 'monitoring') ? (
+                <i
+                  className="cc-status-bg"
+                  title={translate('fork.canvas.statusAlsoBackground', 'e algo em segundo plano')}
+                />
+              ) : null}
+            </span>
+          </div>
         </div>
-      </div>
-      {open ? null : <CanvasChatGate chat={chat} />}
-      {open ? (
+      )}
+      {open || shape === 'pill' ? null : <CanvasChatGate chat={chat} />}
+      {shape === 'pill' ? null : open ? (
         <>
           <CanvasChatTerminal
             worktreeId={chat.worktreeId}

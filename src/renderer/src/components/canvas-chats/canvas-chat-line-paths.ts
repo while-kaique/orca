@@ -220,3 +220,26 @@ export function createdChatLinkPath(
   }
   return sideBusPath(creator, child)
 }
+
+/**
+ * Project → a free chat of its list: down (or up) the rail `rail` in from the project's left edge, then across into
+ * the pill's left side, with a rounded corner. A pill the user dragged off the list gets the usual line instead.
+ */
+export function listRailPath(
+  project: CanvasBox,
+  chat: CanvasBox,
+  rail: number,
+  obstacles: readonly LineObstacle[] = []
+): string {
+  const rx = project.x + rail
+  const my = chat.y + chat.h / 2
+  const r = 10
+  const below = chat.y - (project.y + project.h) >= 8
+  const above = project.y - (chat.y + chat.h) >= 8
+  if (chat.x < rx + 2 * r || (!below && !above)) {
+    return projectChatPath(project, chat, obstacles)
+  }
+  return below
+    ? `M${rx} ${project.y + project.h} V${my - r} Q${rx} ${my} ${rx + r} ${my} H${chat.x}`
+    : `M${rx} ${project.y} V${my + r} Q${rx} ${my} ${rx + r} ${my} H${chat.x}`
+}

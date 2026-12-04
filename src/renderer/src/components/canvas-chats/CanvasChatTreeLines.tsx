@@ -1,9 +1,14 @@
-import { createdChatLinkPath, projectChatPath, type LineObstacle } from './canvas-chat-line-paths'
-import { isFreeChat, type CanvasBox, type CanvasProject } from './canvas-chats-layout'
+import {
+  createdChatLinkPath,
+  listRailPath,
+  projectChatPath,
+  type LineObstacle
+} from './canvas-chat-line-paths'
+import { CHAT_LIST, isFreeChat, type CanvasBox, type CanvasProject } from './canvas-chats-layout'
 import { hangsFromChatsOnly } from './canvas-chats-outline'
 import { chatVisualBox } from './canvas-chat-shape'
 
-/** Project → chat and chat → the chats it created; each line leaves the side that faces the other card. */
+/** Project → chat (free chats along the list's rail) and chat → the chats it created; each line leaves the side that faces the other card. */
 export function canvasChatTreeLines(
   projects: readonly CanvasProject[],
   boxes: Readonly<Record<string, CanvasBox>>
@@ -43,7 +48,7 @@ export function canvasChatTreeLines(
           <path
             key={`f-${chat.key}`}
             className="cc-line-tree"
-            d={projectChatPath(pbox, cbox, obstacles)}
+            d={listRailPath(pbox, cbox, CHAT_LIST.rail, obstacles)}
           />
         )
       } else if (creatorBox && cbox) {

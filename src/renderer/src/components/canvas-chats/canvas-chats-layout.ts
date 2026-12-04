@@ -1,5 +1,5 @@
 import type { CanvasChatHierarchy, CanvasQueueItem } from './canvas-chat-hierarchy'
-import { chatFootprintHeight, chatVisualBox } from './canvas-chat-shape'
+import { CHAT_PILL, chatFootprintHeight, chatVisualBox } from './canvas-chat-shape'
 import { familyLineBoxes, hangsFromChatsOnly, joinStacked, rowBands } from './canvas-chats-outline'
 
 /** Border states drawn on the flowchart (fork spec: idle gray, working yellow, unseen green, seen dashed green, waiting red). */
@@ -103,6 +103,17 @@ export const PROJECT_GAP_X = COLUMN_GAP
 export const PROJECT_GAP_Y = COLUMN_GAP
 export const PACK_RULES = { grid: GRID_STEP, gapX: PROJECT_GAP_X, gapY: PROJECT_GAP_Y } as const
 
+/**
+ * Free chats are a list of pills hanging from their project (04/12, option D): under it, or above it when the project
+ * also has hierarchy chats under it. A rail runs down from the project, `rail` in from its left edge, to each pill.
+ */
+export const CHAT_LIST = { toProject: 28, gap: 14, indent: 56, rail: 28 } as const
+
+/** Height of a project's list of free chats, each pill with the chips under it. */
+export const chatListHeight = (free: readonly CanvasChat[]): number =>
+  free.reduce((sum, chat) => sum + CHAT_PILL.h + chipsHeight(chat), 0) +
+  Math.max(0, free.length - 1) * CHAT_LIST.gap
+
 /** A chat outside the hierarchy: it sits above its project, never under it. A PO being launched is not free. */
 export const isFreeChat = (chat: CanvasChat): boolean => chat.hierarchy === null && !chat.launching
 
@@ -110,10 +121,12 @@ export type ChatTree = { chat: CanvasChat; children: ChatTree[] }
 export type Block = {
   project: CanvasProject
   roots: ChatTree[]
-  /** Chats outside the hierarchy, side by side above the project. */
+  /** Chats outside the hierarchy, in a list under the project (above it when hierarchy chats sit under it). */
   free: CanvasChat[]
-  /** Room above the project card: free chats, the chips that hang above them, and the line gap. */
+  /** Room above the project card: the list of free chats when it goes above. */
   up: number
+  /** The list of free chats sits above the project. */
+  listAbove: boolean
   /** Row of each chat, and where each row starts below the project. */
   tiers: Map<string, number>
   tierTops: number[]
@@ -211,8 +224,7 @@ export function planBlocks(projects: readonly CanvasProject[]): BlockPlan[] {
     nodes.reduce((sum, node) => sum + treeWidth(node), 0) +
     Math.max(0, nodes.length - 1) * COLUMN_GAP
   const treeWidth = (node: ChatTree): number => Math.max(C.w, rowWidth(node.children))
-  const freeRowWidth = (count: number): number =>
-    count ? count * C.w + (count - 1) * COLUMN_GAP : 0
+  const listWidth = (count: number): number => (count ? CHAT_LIST.indent + CHAT_PILL.w : 0)
   const blocks: Block[] = projects.map((project) => {
     const free = project.chats.filter(isFreeChat)
     const tree = project.chats.filter((chat) => !isFreeChat(chat))
@@ -250,16 +262,19 @@ export function planBlocks(projects: readonly CanvasProject[]): BlockPlan[] {
         (chat) => tierTops[tiers.get(chat.key) ?? 0] + drawnHeight(chat) + chipsHeight(chat)
       )
     )
-    const up = free.length ? PROJECT_TO_CHATS + C.h + Math.max(...free.map(chipsHeight)) : 0
+    const list = free.length ? CHAT_LIST.toProject + chatListHeight(free) : 0
+    const listAbove = free.length > 0 && roots.length > 0
+    const up = listAbove ? list : 0
     return {
       project,
       roots,
       free,
       up,
+      listAbove,
       tiers,
       tierTops,
-      w: Math.max(C.w, rowWidth(roots), freeRowWidth(free.length)),
-      h: up + P.h + (roots.length ? PROJECT_TO_CHATS + bottom : 0)
+      w: Math.max(C.w, rowWidth(roots), listWidth(free.length)),
+      h: up + P.h + (roots.length ? PROJECT_TO_CHATS + bottom : list)
     }
   })
   return blocks.map((block) => {
@@ -286,33 +301,37 @@ export function planBlocks(projects: readonly CanvasProject[]): BlockPlan[] {
       }
     }
     placeRow(block.roots, (block.w - rowWidth(block.roots)) / 2)
-    // Free chats share one row above the project, bottoms level, centered on the block.
-    block.free.forEach((chat, index) => {
-      local[chat.key] = {
-        x: (block.w - freeRowWidth(block.free.length)) / 2 + index * (C.w + COLUMN_GAP),
-        y: projectTop - PROJECT_TO_CHATS - C.h,
-        w: C.w,
-        h: C.h
-      }
-    })
     // The project card is centered over its top chats (the chats rows are centered on the block too): the line down is straight.
     local[projectKey].x = (block.w - P.w) / 2
     const header = local[projectKey]
+    // Free chats: one pill under the other, indented from the project's left edge, each with its chips under it.
+    const listTop = block.listAbove ? 0 : header.y + header.h + CHAT_LIST.toProject
+    let pillTop = listTop
+    for (const chat of block.free) {
+      local[chat.key] = {
+        x: header.x + CHAT_LIST.indent,
+        y: pillTop,
+        w: CHAT_PILL.w,
+        h: CHAT_PILL.h
+      }
+      pillTop += CHAT_PILL.h + chipsHeight(chat) + CHAT_LIST.gap
+    }
     // The outline is what is drawn: a band per row of cards (with their chips) and, above it, a thin band per family for
     // the lines from the parent to its chats, so the margin to another project is the one seen on screen.
     const shape: CanvasBox[] = []
     if (block.free.length) {
-      const boxes = block.free.map((chat) => local[chat.key])
-      const left = Math.min(...boxes.map((b) => b.x))
-      const right = Math.max(...boxes.map((b) => b.x + b.w))
-      const cardsBottom = boxes[0].y + boxes[0].h
-      shape.push({ x: left, y: 0, w: right - left, h: cardsBottom })
+      // The list and its rail as one box: from the project's edge to the far end of the list.
+      const listBottom = pillTop - CHAT_LIST.gap
+      const railX = header.x + CHAT_LIST.rail - 1
       shape.push(
-        ...familyLineBoxes(
-          header,
-          boxes,
-          boxes.map((b) => (header.y + b.y + b.h) / 2)
-        )
+        block.listAbove
+          ? { x: railX, y: 0, w: CHAT_LIST.indent - CHAT_LIST.rail + 1 + CHAT_PILL.w, h: header.y }
+          : {
+              x: railX,
+              y: header.y + header.h,
+              w: CHAT_LIST.indent - CHAT_LIST.rail + 1 + CHAT_PILL.w,
+              h: listBottom - header.y - header.h
+            }
       )
     }
     shape.push(header)

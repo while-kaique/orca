@@ -2057,10 +2057,10 @@
   letter-spacing: -0.005em;
 }
 /* a chat with nothing in it yet steps back so the busy ones stand out */
-.cc-board .cc-chat[data-empty]:not(.cc-open):not(.cc-peek) {
+.cc-board .cc-chat[data-empty]:not(.cc-open):not(.cc-peek):not(.cc-shape-pill) {
   opacity: 0.62;
 }
-.cc-board .cc-chat[data-empty]:not(.cc-open):not(.cc-peek):hover {
+.cc-board .cc-chat[data-empty]:not(.cc-open):not(.cc-peek):not(.cc-shape-pill):hover {
   opacity: 1;
 }
 /* the closed card's reply: the prose of Claude's last answer, two lines at most */
@@ -2189,6 +2189,163 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cc-waking-dots i[data-now] {
+    animation: none;
+  }
+}
+
+/* 04/12, option D: a free chat is a pill in its project's list; its state is an icon in a colored circle, no text */
+[data-look='work'] {
+  --lk: var(--cc-work);
+}
+[data-look='done'] {
+  --lk: var(--cc-ok);
+}
+[data-look='seen'] {
+  --lk: #7fa58c;
+}
+[data-look='wait'] {
+  --lk: var(--cc-wait);
+}
+[data-look='idle'] {
+  --lk: #9a9aa6;
+}
+[data-look='susp'] {
+  --lk: #7c7c88;
+}
+[data-look='bg'] {
+  --lk: var(--cc-bg-task);
+}
+[data-look='team'] {
+  --lk: var(--cc-team);
+}
+[data-look='wake'] {
+  --lk: #60a5fa;
+}
+.cc-board .cc-chat.cc-shape-pill {
+  border-radius: 32px;
+  background: #1d1d22;
+}
+.cc-board .cc-chat.cc-shape-pill[data-look='wake'] {
+  --k: #60a5fa;
+}
+.cc-board .cc-chat.cc-shape-pill[data-look='susp'] {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.cc-board .cc-chat.cc-shape-pill[data-look='susp']:hover {
+  opacity: 1;
+}
+.cc-pill-chat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 18px 0 9px;
+  box-sizing: border-box;
+}
+.cc-look {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--lk);
+  background: color-mix(in srgb, var(--lk) 15%, transparent);
+  border: 1.5px solid var(--lk);
+}
+.cc-pill-chat .cc-look {
+  width: 44px;
+  height: 44px;
+}
+.cc-look-spin {
+  animation: cc-spin 1s linear infinite;
+}
+.cc-pill-chat .cc-look[data-look='wait'] {
+  animation: cc-look-pulse 1.4s ease-out infinite;
+}
+.cc-pill-chat .cc-look[data-look='done'] {
+  animation: cc-look-breathe 2.6s ease-in-out infinite;
+}
+@keyframes cc-look-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-wait) 60%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes cc-look-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--cc-ok) 40%, transparent);
+  }
+}
+.cc-pill-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cc-pill-text b {
+  font: 650 calc(14px * var(--cc-inv)) / 1.2 system-ui;
+  color: #ececf3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cc-pill-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cc-look-dots {
+  flex: none;
+  display: flex;
+  gap: 5px;
+}
+.cc-look-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff22;
+}
+.cc-look-dots i[data-done] {
+  background: var(--cc-ok);
+}
+.cc-look-dots i[data-now] {
+  background: #60a5fa;
+  animation: cc-waking-pulse 1s ease-in-out infinite;
+}
+/* the project card counts its chats per state with the same icons */
+.cc-board .cc-pill-look {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lk);
+  background: color-mix(in srgb, var(--lk) 14%, transparent);
+}
+.cc-pill-look[data-look='work'] svg {
+  animation: cc-spin 1s linear infinite;
+}
+/* the key shows each state's icon */
+.cc-legend .cc-look {
+  width: 20px;
+  height: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-look-spin,
+  .cc-pill-chat .cc-look,
+  .cc-look-dots i,
+  .cc-pill-look svg {
     animation: none;
   }
 }
