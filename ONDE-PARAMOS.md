@@ -1,5 +1,12 @@
 # Onde paramos — fork do Orca "PC como mesa"
 
+## 07/12/2026 — tela de chat: Enter perdido, /model confirma sozinho; legenda do fluxograma menor
+
+- Mensagem que ficava digitada no terminal com quebra de linha: depois do envio a tela lê a linha de digitação; se ainda tem o texto enviado, aperta Enter de novo (até 2x). `native-chat-runtime-send.ts` (`resubmitNativeChatHeldDraft`).
+- `/model <nome>` pela tela de chat responde "Yes" sozinho ao "Switch model?" que aparecer em até 20 s (`native-chat-model-switch-confirm.ts`); a caixa que só o terminal desenha agora é lida sempre que o Claude não está no meio do turno.
+- Legenda do fluxograma: ícones 16 px, texto 11 px, para antes dos botões (antes ficava coberta e quebrava em 2 linhas).
+- Não visto rodando ainda: conferir junto no Orca depois de reiniciar.
+
 ## 04/12/2026 — fluxograma opção D: chat livre vira pílula, em lista sob o projeto
 
 Escolhida pelo Kaique entre 4 opções (quadro de design "Fluxograma: 4 jeitos de mostrar o estado do chat"). Direto na `feat/pc-como-mesa`. Não visto no programa real: ele reinicia, clica **Reorganizar** e confere.
