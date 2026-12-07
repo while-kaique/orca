@@ -14,9 +14,14 @@ import {
   sendNativeChatBashCommand,
   sendNativeChatMessage,
   sendNativeChatTypedCommand,
+  resubmitNativeChatHeldDraft,
   submitNativeChatPrompt,
   type NativeChatSendHandle
 } from './native-chat-runtime-send'
+import {
+  armNativeChatModelSwitchConfirm,
+  isNativeChatModelSwitchCommand
+} from './native-chat-model-switch-confirm'
 import { sendNativeChatMessageWithImageAttachments } from './native-chat-runtime-image-send'
 import { resolveNativeChatLaunchDraftSend } from './native-chat-launch-draft-send'
 import {
@@ -129,6 +134,12 @@ export function useNativeChatPtyComposerSend(args: {
           args.agent === 'codex' && isSlashCommandDraft(text)
             ? sendNativeChatTypedCommand(target.ptyId, text, launchSendOptions)
             : sendNativeChatMessage(target.ptyId, text, sendOptions)
+        if (args.agent === 'claude') {
+          watchHeldDraft(args, target.ptyId, text, pendingHandle)
+          if (isNativeChatModelSwitchCommand(text)) {
+            armNativeChatModelSwitchConfirm(target.ptyId)
+          }
+        }
       } else if (imagePaths.length > 0) {
         pendingHandle = sendNativeChatMessageWithImageAttachments(
           args.agent,
@@ -139,6 +150,7 @@ export function useNativeChatPtyComposerSend(args: {
         )
       } else if (text.trim().length > 0) {
         pendingHandle = sendNativeChatMessage(target.ptyId, text, sendOptions)
+        watchHeldDraft(args, target.ptyId, text, pendingHandle)
       } else {
         submitNativeChatPrompt(target.ptyId)
       }
@@ -194,4 +206,23 @@ export function useNativeChatPtyComposerSend(args: {
     },
     [args]
   )
+}
+
+/** Fork: Claude may keep the sent text typed in its input (Enter taken as a line break); press Enter again if so. */
+function watchHeldDraft(
+  args: { agent: AgentType; readTerminalDraft?: () => string | null },
+  ptyId: string,
+  text: string,
+  handle: NativeChatSendHandle
+): void {
+  const readDraft = args.readTerminalDraft
+  if (args.agent !== 'claude' || !readDraft) {
+    return
+  }
+  const outcome = handle.outcome ?? handle.settled?.then(() => 'submitted' as const)
+  void outcome?.then((result) => {
+    if (result !== 'not-submitted') {
+      resubmitNativeChatHeldDraft(ptyId, text, readDraft)
+    }
+  })
 }

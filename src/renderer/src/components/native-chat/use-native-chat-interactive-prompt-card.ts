@@ -91,7 +91,8 @@ export function useNativeChatTerminalPromptCard(args: {
   const dialogCard = useNativeChatTerminalDialogCard({
     paneKey,
     agent,
-    hasCard: interactiveCard !== null
+    hasCard: interactiveCard !== null,
+    targetPtyId
   })
   const promptCard = interactiveCard ?? dialogCard
   const presentation = useNativeChatPromptCardPresentation({

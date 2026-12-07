@@ -25,6 +25,11 @@ import {
   NATIVE_CHAT_SUBMIT
 } from '../../../../shared/native-chat/input/native-chat-paste-bytes'
 import {
+  getTerminalPasteIngestMs,
+  isHeldAgentPromptDraft
+} from '../../../../shared/agent-launch/startup/agent-prompt-injection'
+import { getTerminalInputByteLength } from '../../../../shared/terminal/input/terminal-input'
+import {
   AGENT_TUI_COMMAND_KEY_INTERVAL_MS,
   typeAgentTuiCommand
 } from '../../../../shared/agent-launch/startup/agent-tui-command-typing'
@@ -63,24 +68,59 @@ export function sendNativeChatBashCommand(
   )
 }
 
+/** Fork: Enter waits for the host to ingest the body; a long paste on Windows ConPTY outlasts the flat 500 ms. */
+function nativeChatSubmitDelayMs(body: string): number {
+  const platform: NodeJS.Platform =
+    typeof navigator !== 'undefined' && navigator.userAgent.includes('Windows') ? 'win32' : 'linux'
+  const ingestMs = getTerminalPasteIngestMs(platform, getTerminalInputByteLength(body))
+  // Short messages keep the flat gap; only a paste whose ingest is noticeable pushes Enter later.
+  return NATIVE_CHAT_SUBMIT_DELAY_MS + (ingestMs >= 50 ? ingestMs : 0)
+}
+
+const HELD_DRAFT_CHECK_MS = 900
+const HELD_DRAFT_MAX_RESUBMITS = 2
+
+/** Fork: Claude sometimes takes the Enter as a line break (busy TUI, slow ingest) and the message sits typed in the
+ *  terminal while the chat says it was sent. After the send settles, read the terminal input line; while it still
+ *  holds exactly our text, press Enter again. Never touches a draft that is not ours. */
+export function resubmitNativeChatHeldDraft(
+  ptyId: string,
+  text: string,
+  readDraft: () => string | null | undefined,
+  attempt = 0
+): void {
+  if (attempt >= HELD_DRAFT_MAX_RESUBMITS || text.trim() === '') {
+    return
+  }
+  setTimeout(() => {
+    const draft = readDraft() ?? undefined
+    if (!isHeldAgentPromptDraft(draft, text, 1 + attempt)) {
+      return
+    }
+    sendRuntimePtyInput(ptyId, NATIVE_CHAT_SUBMIT, 'driving')
+    resubmitNativeChatHeldDraft(ptyId, text, readDraft, attempt + 1)
+  }, HELD_DRAFT_CHECK_MS)
+}
+
 export function sendNativeChatMessage(
   ptyId: string,
   text: string,
   options?: NativeChatSendOptions
 ): NativeChatSendHandle {
+  const submitDelayMs = nativeChatSubmitDelayMs(buildNativeChatPasteBytes(text))
   if (options?.onWriteRejected || options?.onDeliverySettled) {
     return sendNativeChatObservedWrites(
       ptyId,
       [
         { data: buildNativeChatPasteBytes(text), delayBeforeMs: 0 },
-        { data: NATIVE_CHAT_SUBMIT, delayBeforeMs: NATIVE_CHAT_SUBMIT_DELAY_MS }
+        { data: NATIVE_CHAT_SUBMIT, delayBeforeMs: submitDelayMs }
       ],
       options
     )
   }
   return enqueueNativeChatPtySend(
     ptyId,
-    NATIVE_CHAT_SUBMIT_DELAY_MS + clearConfirmDurationMs(options),
+    submitDelayMs + clearConfirmDurationMs(options),
     ({ isCancelled, delay, markSubmitted, markWriteStarted }) => {
       if (isCancelled()) {
         return
@@ -96,7 +136,7 @@ export function sendNativeChatMessage(
           markWriteStarted()
           sendRuntimePtyInput(ptyId, buildNativeChatPasteBytes(text), 'driving')
           // Measure the Enter delay from the actual body write so renderer stalls cannot collapse the gap.
-          delay(NATIVE_CHAT_SUBMIT_DELAY_MS, () => {
+          delay(submitDelayMs, () => {
             sendRuntimePtyInput(ptyId, NATIVE_CHAT_SUBMIT, 'driving')
             markSubmitted()
           })
