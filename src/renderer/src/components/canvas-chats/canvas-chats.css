@@ -962,20 +962,25 @@
   position: absolute;
   left: 14px;
   bottom: 12px;
+  /* never slide under the buttons on the right (they used to cover it and force a second line, 07/12) */
+  max-width: calc(100% - 300px);
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 7px 12px;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  padding: 6px 10px;
   border-radius: 10px;
   background: #111114e6;
   border: 1px solid #ffffff14;
-  font: 11.5px system-ui;
+  font: 11px system-ui;
   color: #a0a0ab;
 }
 .cc-legend span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  white-space: nowrap;
 }
 .cc-legend em {
   width: 15px;
@@ -998,13 +1003,13 @@
 .cc-add {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 13px;
-  border-radius: 10px;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9px;
   background: #111114e6;
   border: 1px solid #ffffff1f;
   color: #e6e6ee;
-  font: 600 12.5px system-ui;
+  font: 600 12px system-ui;
   cursor: pointer;
 }
 .cc-tidy:hover,
@@ -2338,8 +2343,8 @@
 }
 /* the key shows each state's icon */
 .cc-legend .cc-look {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
   .cc-look-spin,

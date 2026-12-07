@@ -20,7 +20,7 @@ export function CanvasChatsLegend(): React.JSX.Element {
       {LEGEND_ORDER.map((look) => (
         <span key={look} className="cc-legend-look">
           <span className="cc-look" data-look={look}>
-            <CanvasChatStatusIcon look={look} size={12} />
+            <CanvasChatStatusIcon look={look} size={10} />
           </span>
           {chatLookLabel(look)}
         </span>
