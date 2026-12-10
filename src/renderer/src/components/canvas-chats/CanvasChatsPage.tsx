@@ -275,7 +275,8 @@ export default function CanvasChatsPage(): React.JSX.Element {
   }
 
   const onWheel = (e: React.WheelEvent): void => {
-    if ((e.target as HTMLElement).closest('.cc-open')) {
+    // With a chat open the wheel belongs to the chat (scrollback, /model picker): never zoom the board.
+    if (openKey) {
       return
     }
     const rect = rootRef.current!.getBoundingClientRect()
