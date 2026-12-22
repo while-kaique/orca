@@ -35,6 +35,8 @@ describe("OpenClaude's local command rows through the transcript decoder", () =>
     )
     expect(replies.map(({ parentId }) => parentId)).toEqual([
       commandRow(messages, 0)?.id,
+      // `/cost` is filed under `system`, and its reply still names the row it answers.
+      commandRow(messages, 1)?.id,
       commandRow(messages, 2)?.id
     ])
   })

@@ -171,7 +171,11 @@ describe('createMainWindow', () => {
     )
 
     expect(preventDefault).toHaveBeenCalledTimes(1)
-    expect(webContents.send).toHaveBeenCalledWith('ui:toggleLeftSidebar')
+    // Ctrl+B says so, for the renderer to offer it to a working Claude first; Cmd+B never does.
+    expect(webContents.send).toHaveBeenCalledWith(
+      'ui:toggleLeftSidebar',
+      ...(isDarwin ? [] : [{ ctrlB: true }])
+    )
   })
 
   it('skips Cmd+B interception when the markdown editor is focused', () => {
@@ -509,7 +513,11 @@ describe('createMainWindow', () => {
     )
 
     expect(preventDefault).toHaveBeenCalledTimes(1)
-    expect(webContents.send).toHaveBeenCalledWith('ui:toggleLeftSidebar')
+    // Ctrl+B says so, for the renderer to offer it to a working Claude first; Cmd+B never does.
+    expect(webContents.send).toHaveBeenCalledWith(
+      'ui:toggleLeftSidebar',
+      ...(isDarwin ? [] : [{ ctrlB: true }])
+    )
   })
 
   it('opens a table-aware context menu synchronously without a renderer query', () => {

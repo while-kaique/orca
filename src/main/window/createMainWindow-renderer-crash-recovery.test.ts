@@ -158,7 +158,10 @@ describe('createMainWindow', () => {
       const preventDefault = vi.fn()
       windowHandlers['before-input-event']({ preventDefault } as never, cmdBInput)
       expect(preventDefault).toHaveBeenCalledTimes(1)
-      expect(webContents.send).toHaveBeenCalledWith('ui:toggleLeftSidebar')
+      expect(webContents.send).toHaveBeenCalledWith(
+        'ui:toggleLeftSidebar',
+        ...(isDarwin ? [] : [{ ctrlB: true }])
+      )
     }
 
     retireClientPageRendererMock.mockClear()

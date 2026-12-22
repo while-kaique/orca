@@ -218,7 +218,12 @@ export function installMainWindowShortcutRouting(args: {
       return
     }
 
-    dispatchResolvedWindowShortcutAction(event, action, {
+    const isBareCtrlB =
+      input.code === 'KeyB' && input.control && !input.meta && !input.alt && !input.shift
+    const routedAction: WindowShortcutAction =
+      action.type === 'toggleLeftSidebar' && isBareCtrlB ? { ...action, ctrlB: true } : action
+
+    dispatchResolvedWindowShortcutAction(event, routedAction, {
       isAutoRepeat: Boolean(input.isAutoRepeat),
       focusedShortcutContext: terminalShortcutContext
     })

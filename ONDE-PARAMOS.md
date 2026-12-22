@@ -1,5 +1,14 @@
 # Onde paramos — fork do Orca "PC como mesa"
 
+## 22/12/2026 — tela de chat: painéis do Claude aparecem aqui, resposta de comando visível, Ctrl+B manda para segundo plano
+
+- **Por que a pergunta sumia:** o Claude 2.1.356 passou a escrever o rodapé em minúsculas (`enter to confirm · esc to cancel`) e o Orca procurava com maiúscula; além disso, com o Claude trabalhando a tela nem era lida.
+- **Qualquer painel, sem mapa de comandos:** todo painel do Claude abre com a faixa `▔▔▔` e termina num rodapé com as teclas. `native-chat-terminal-panel.ts` lê isso da tela; pergunta numerada vira botões, o resto (`/effort`, `/model`, `/config`, `/resume`, `/theme`...) vira o cartão `NativeChatTerminalPanelCard.tsx`, com o painel ao vivo, teclado e botões. Caixa de digitação aberta mais abaixo = é só texto da conversa, ignora.
+- **Resposta dos comandos** (`Set effort level to low`, `Kept model as...`) aparece no chat; antes era escondida. `/model <nome>` continua respondendo "Yes" sozinho, agora também no meio do turno.
+- **Ctrl+B:** com o foco no chat ou no terminal de um Claude trabalhando, vai para o Claude (segundo plano). Parado ou fora dele, continua abrindo e fechando o menu. `claude-background-key.ts`.
+- **Conferido:** 33 telas capturadas do Claude 2.1.356 com API falsa local, e as teclas do cartão movendo os painéis reais. **Não visto rodando no Orca:** conferir junto depois de reiniciar.
+- **Limite:** o cartão só lê terminal desta máquina (não SSH). 14 testes de WSL falham aqui porque o `wsl.exe` não responde.
+
 ## 07/12/2026 — tela de chat: Enter perdido, /model confirma sozinho; legenda do fluxograma menor
 
 - Mensagem que ficava digitada no terminal com quebra de linha: depois do envio a tela lê a linha de digitação; se ainda tem o texto enviado, aperta Enter de novo (até 2x). `native-chat-runtime-send.ts` (`resubmitNativeChatHeldDraft`).

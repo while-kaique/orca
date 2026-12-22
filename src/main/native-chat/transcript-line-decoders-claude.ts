@@ -76,7 +76,8 @@ export function decodeClaudeTranscriptLine(
   if (!parsed) {
     return null
   }
-  const record = claudeQueuedPromptAsUserRecord(parsed) ?? parsed
+  const record =
+    claudeQueuedPromptAsUserRecord(parsed) ?? claudeLocalCommandOutputAsUserRecord(parsed) ?? parsed
   const role = record.type
   if (role !== 'user' && role !== 'assistant') {
     return null
@@ -157,6 +158,20 @@ function claudeQueuedPromptAsUserRecord(
     return null
   }
   return { ...record, type: 'user', message: { role: 'user', content: prompt } }
+}
+
+/** Fork: Claude files the answer of `/model`, `/fast` and other panel commands under `system`; give it the user-row
+ *  shape `/effort` already uses, so one path shows both. */
+function claudeLocalCommandOutputAsUserRecord(
+  record: Record<string, unknown>
+): Record<string, unknown> | null {
+  if (record.type !== 'system' || record.subtype !== 'local_command') {
+    return null
+  }
+  const content = record.content
+  return typeof content === 'string' && content.trimStart().startsWith('<local-command-stdout>')
+    ? { ...record, type: 'user', message: { role: 'user', content } }
+    : null
 }
 
 function claudeStopHookFeedbackMessage(

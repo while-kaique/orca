@@ -22,7 +22,11 @@ export function sendResolvedWindowShortcutAction(
       mainWindow.webContents.reloadIgnoringCache()
       return
     case 'toggleLeftSidebar':
-      mainWindow.webContents.send('ui:toggleLeftSidebar')
+      if (action.ctrlB) {
+        mainWindow.webContents.send('ui:toggleLeftSidebar', { ctrlB: true })
+      } else {
+        mainWindow.webContents.send('ui:toggleLeftSidebar')
+      }
       return
     case 'toggleRightSidebar':
       mainWindow.webContents.send('ui:toggleRightSidebar')

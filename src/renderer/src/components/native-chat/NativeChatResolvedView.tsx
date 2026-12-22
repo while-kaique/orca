@@ -199,7 +199,8 @@ export function NativeChatResolvedView({
     transcriptPath: transcriptPath ?? null,
     messages: sessionAfterCommandBoundaries.messages,
     transcriptSettled: session.readPhase === 'ready',
-    canSend
+    canSend,
+    isVisible
   })
   const { card: shownPromptCard, collapsedCard } = promptCardPresentation
   const mountedPromptCard = shownPromptCard ?? collapsedCard
@@ -309,6 +310,9 @@ export function NativeChatResolvedView({
       ref={rootRef}
       data-native-chat-root="true"
       data-native-chat-working={isWorking ? 'true' : 'false'}
+      data-claude-background-pty-id={
+        agent === 'claude' && isWorking && canSend ? (targetPtyId ?? undefined) : undefined
+      }
       tabIndex={-1}
       onPointerDownCapture={(event) => {
         contextMenu.onPointerDownCapture(event)

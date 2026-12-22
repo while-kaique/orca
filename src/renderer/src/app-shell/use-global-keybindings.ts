@@ -35,6 +35,7 @@ import {
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from './use-floating-workspace-panel'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/app-keyboard-router'
+import { isBareCtrlB, sendClaudeToBackground } from '@/lib/claude-background-key'
 import { isAgentTerminalPreviewTarget } from '../components/dashboard-popout/agent-terminal-preview-target'
 
 /** Register window listeners once; each key event reads the latest committed shortcut state through a ref. */
@@ -116,6 +117,10 @@ export function useGlobalKeybindings(args: {
         return
       }
       const context = getKeybindingContext(input.target)
+      if (context !== 'terminal' && isBareCtrlB(input) && sendClaudeToBackground(input.target)) {
+        input.preventDefault()
+        return
+      }
 
       // Main also intercepts browser-guest shortcuts; renderer handlers cover local focus.
 

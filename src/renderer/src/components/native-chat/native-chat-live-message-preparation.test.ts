@@ -48,14 +48,10 @@ describe('prepareNativeChatLiveMessages command output', () => {
         parentId: 'd-envelope'
       }
     ]
-    // Unsupported command envelopes surface as typed turns while their linked replies stay hidden.
-    expect(visibleText('openclaude', [...CONTEXT_ROWS, ...modelRows])).toEqual([
-      'Context Usage',
-      '/model'
-    ])
+    expect(visibleText('openclaude', [...CONTEXT_ROWS, ...modelRows])).toEqual(['Context Usage'])
   })
 
-  it('keeps the reply row hidden for Claude', () => {
-    expect(visibleText('claude', CONTEXT_ROWS)).toEqual(['/context'])
+  it('shows the reply row for Claude in place of its command envelope', () => {
+    expect(visibleText('claude', CONTEXT_ROWS)).toEqual(['Context Usage'])
   })
 })

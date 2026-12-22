@@ -56,6 +56,7 @@ export function useNativeChatTerminalPromptCard(args: {
   messages: readonly NativeChatMessage[]
   transcriptSettled: boolean
   canSend: boolean
+  isVisible: boolean
 }) {
   const {
     paneKey,
@@ -66,7 +67,8 @@ export function useNativeChatTerminalPromptCard(args: {
     transcriptPath,
     messages,
     transcriptSettled,
-    canSend
+    canSend,
+    isVisible
   } = args
   const asyncQuestions = useNativeChatAsyncQuestions({
     paneKey,
@@ -92,6 +94,7 @@ export function useNativeChatTerminalPromptCard(args: {
     paneKey,
     agent,
     hasCard: interactiveCard !== null,
+    isVisible,
     targetPtyId
   })
   const promptCard = interactiveCard ?? dialogCard

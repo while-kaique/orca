@@ -6,6 +6,7 @@ import type {
 import { parseAskFromStatus, resolveNativeChatAsk } from './native-chat-ask'
 import type { AskPrompt } from './native-chat-ask-types'
 import type { NativeChatMessage } from '../native-chat-types'
+import type { ChatTerminalPanel } from './native-chat-terminal-panel'
 import { parseOmpPlanReviewPrompt } from '../../omp-plan-review-prompt'
 
 export type ChatApproval = {
@@ -17,6 +18,8 @@ export type ChatApproval = {
   subject?: AgentJournalApprovalSubject
   detail?: string
   options: { label: string; send: string }[]
+  /** Fork: a Claude panel with no numbered options, driven by keys instead of `options`. */
+  terminalPanel?: ChatTerminalPanel
 }
 
 /** A journal approval prompt as its card reads it; each option sends its id. */

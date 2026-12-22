@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { InteractivePromptCard } from '../../../../shared/native-chat/input/native-chat-interactive-prompt'
 import { NativeChatQuestionCard, type NativeChatQuestionCardProps } from './NativeChatQuestionCard'
 import { NativeChatApprovalCard } from './NativeChatApprovalCard'
+import { NativeChatTerminalPanelCard } from './NativeChatTerminalPanelCard'
 import type { NativeChatInteractiveSend } from './use-native-chat-interactive-send'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
@@ -32,7 +33,7 @@ export function NativeChatInteractiveCard({
   /** Paste target while the prompt card replaces the composer. */
   answerInputRef?: React.RefObject<HTMLInputElement | null>
 } & Pick<NativeChatQuestionCardProps, 'onLinkClick'>): React.JSX.Element {
-  const { sendAnswer, sendRawVerified, cancelPending, cancelAsk } = send
+  const { sendAnswer, sendRaw, sendRawVerified, cancelPending, cancelAsk } = send
   // Keep paced multi-step answers visible until delivery settles; block duplicate submissions meanwhile.
   const submittingRef = useRef(false)
   const [submitting, setSubmitting] = useState(false)
@@ -140,6 +141,16 @@ export function NativeChatInteractiveCard({
               }
             })
         }}
+      />
+    )
+  }
+  if (card.approval.terminalPanel) {
+    return (
+      <NativeChatTerminalPanelCard
+        title={card.approval.title}
+        panel={card.approval.terminalPanel}
+        shouldFocus={shouldFocus}
+        onKey={sendRaw}
       />
     )
   }

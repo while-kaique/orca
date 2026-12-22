@@ -1,8 +1,10 @@
 import type { ChatApproval } from './native-chat-interactive-prompt'
+import { hasClaudeInputBoxBelow, parseClaudeTerminalPanel } from './native-chat-terminal-panel'
 
-const FOOTER = /Enter to (?:confirm|select)|Esc to cancel/
+// Claude 2.1.356 lowercased its key hints.
+const FOOTER = /enter to (?:confirm|select)|esc to cancel/i
 const OPTION = /^\s*(❯\s*)?\d+\.\s+(\S.*?)\s*$/u
-const RULE = /^[\s─━═—-]{8,}$/u
+const RULE = /^[\s─━═—-]{8,}$|▔$/u
 const ESC = String.fromCharCode(27)
 const DOWN = `${ESC}[B`
 const UP = `${ESC}[A`
@@ -12,7 +14,7 @@ const MAX_CONTEXT_LINES = 6
 export function parseClaudeTerminalDialog(screen: readonly string[]): ChatApproval | null {
   const lines = screen.map((line) => line.trimEnd())
   const footer = lines.findLastIndex((line) => FOOTER.test(line))
-  if (footer === -1) {
+  if (footer === -1 || hasClaudeInputBoxBelow(lines, footer)) {
     return null
   }
   let cursor = footer - 1
@@ -55,4 +57,14 @@ export function parseClaudeTerminalDialog(screen: readonly string[]): ChatApprov
       send: `${(index >= from ? DOWN : UP).repeat(Math.abs(index - from))}\r`
     }))
   }
+}
+
+/** Whatever Claude is asking on screen: a numbered dialog as buttons, any other panel as a live view of it. */
+export function readClaudeTerminalPrompt(screen: readonly string[]): ChatApproval | null {
+  const dialog = parseClaudeTerminalDialog(screen)
+  if (dialog) {
+    return dialog
+  }
+  const open = parseClaudeTerminalPanel(screen)
+  return open ? { title: open.title, options: [], terminalPanel: open.panel } : null
 }

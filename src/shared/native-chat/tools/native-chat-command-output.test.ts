@@ -93,10 +93,17 @@ describe('surfaceNativeChatCommandOutputs', () => {
     expect(surfaceNativeChatCommandOutputs(prose, 'openclaude')).toBe(prose)
   })
 
+  it('shows every Claude command answer, even one with no command row to link to', () => {
+    const messages = [
+      userTurn('effort-out', '<local-command-stdout>Cancelled</local-command-stdout>')
+    ]
+    expect(stripNoiseMessages(surfaceNativeChatCommandOutputs(messages, 'claude'))).toMatchObject([
+      { id: 'effort-out', role: 'system', blocks: [{ text: 'Cancelled' }] }
+    ])
+  })
+
   it('leaves agents that declare no transcript reply untouched', () => {
     const messages = [envelope('context'), reply('out', 'env')]
-    // Claude's TUI writes no reply row; one that appears is left to the noise filter.
-    expect(surfaceNativeChatCommandOutputs(messages, 'claude')).toBe(messages)
     // OMP's /context is answered by the composer, never by a transcript row.
     expect(surfaceNativeChatCommandOutputs(messages, 'omp')).toBe(messages)
   })

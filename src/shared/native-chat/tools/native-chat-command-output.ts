@@ -32,25 +32,29 @@ export function surfaceNativeChatCommandOutputs(
       .filter((command) => command.reply === 'transcript')
       .map((command) => command.name)
   )
+  // Fork: Claude's chat shows every command answer, so a sent `/effort` or `/model` never looks ignored.
+  const showsEveryReply = agent === 'claude'
   // Why: this runs on every transcript update; agents declaring no such reply skip the scan.
-  if (transcriptReplies.size === 0) {
+  if (transcriptReplies.size === 0 && !showsEveryReply) {
     return messages
   }
   let rowsById: Map<string, NativeChatMessage> | null = null
   let changed = false
   const out = messages.map((message) => {
-    if (message.parentId === undefined) {
+    if (message.parentId === undefined && !showsEveryReply) {
       return message
     }
     const stdout = LOCAL_COMMAND_STDOUT.exec(userText(message) ?? '')?.[1]
     if (stdout === undefined) {
       return message
     }
-    rowsById ??= new Map(messages.map((row) => [row.id, row]))
-    const parent = rowsById.get(message.parentId)
-    const command = parent ? envelopeCommand(parent) : null
-    if (command === null || !transcriptReplies.has(command)) {
-      return message
+    if (!showsEveryReply) {
+      rowsById ??= new Map(messages.map((row) => [row.id, row]))
+      const parent = message.parentId === undefined ? undefined : rowsById.get(message.parentId)
+      const command = parent ? envelopeCommand(parent) : null
+      if (command === null || !transcriptReplies.has(command)) {
+        return message
+      }
     }
     const text = stripAnsiEscapeSequences(stdout).trim()
     if (!text) {

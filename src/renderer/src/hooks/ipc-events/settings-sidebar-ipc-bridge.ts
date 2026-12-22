@@ -1,6 +1,7 @@
 import { canShowRightSidebarForView } from '@/lib/right-sidebar-visibility'
 import { runBuiltInOrReplacement } from '@/lib/plugin-command-replacements'
 import { showTerminalShortcutCaptureNotification } from '@/lib/terminal-shortcut-capture-notification'
+import { claudeBackgroundTarget, sendClaudeToBackground } from '@/lib/claude-background-key'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/lib/floating-terminal'
 import { subscribeToUnpairedDeviceAuthNotification } from '../unpaired-device-auth-notification'
 import { translate } from '@/i18n/i18n'
@@ -157,7 +158,10 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
   }
 
   unsubs.push(
-    window.api.ui.onToggleLeftSidebar(() => {
+    window.api.ui.onToggleLeftSidebar((data) => {
+      if (data?.ctrlB && sendClaudeToBackground(document.activeElement)) {
+        return
+      }
       runBuiltInOrReplacement('sidebar.left.toggle', () => useAppStore.getState().toggleSidebar())
     })
   )
@@ -192,6 +196,12 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
   if (window.api.ui.onTerminalShortcutCaptured) {
     unsubs.push(
       window.api.ui.onTerminalShortcutCaptured(({ actionId }) => {
+        if (
+          actionId === 'sidebar.left.toggle' &&
+          claudeBackgroundTarget(document.activeElement) !== null
+        ) {
+          return
+        }
         showTerminalShortcutCaptureNotification({
           actionId,
           platform: getShortcutPlatform(),

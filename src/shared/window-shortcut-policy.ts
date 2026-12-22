@@ -32,7 +32,8 @@ export type WindowShortcutAction =
   | { type: 'forceReload' }
   | { type: 'toggleWorktreePalette' }
   | { type: 'toggleFloatingTerminal' }
-  | { type: 'toggleLeftSidebar' }
+  /** `ctrlB`: the chord Claude Code reads as "run in background"; the renderer offers it to Claude first. */
+  | { type: 'toggleLeftSidebar'; ctrlB?: true }
   | { type: 'toggleRightSidebar' }
   | { type: 'openQuickOpen' }
   | { type: 'toggleQuickCommandsMenu' }
